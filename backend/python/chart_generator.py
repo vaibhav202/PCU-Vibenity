@@ -149,9 +149,15 @@ class ChartGenerator:
                     x_col = data.columns[0]
                     y_col = data.columns[1] if len(data.columns) > 1 else data.columns[0]
             elif chart_type == 'Histogram':
-                # For histogram: use first numeric column
+                # For histogram: prefer a numeric column named like 'age' if present
+                preferred = None
+                for col in numeric_cols:
+                    name = str(col).lower()
+                    if any(key in name for key in ['age', 'score', 'amount', 'value']):
+                        preferred = col
+                        break
+                y_col = preferred if preferred else (numeric_cols[0] if numeric_cols else data.columns[0])
                 x_col = None
-                y_col = numeric_cols[0] if numeric_cols else data.columns[0]
             else:
                 # Default: first two columns
                 x_col = data.columns[0]
@@ -232,13 +238,21 @@ class ChartGenerator:
             
             # Convert x to numeric indices for positioning
             x_pos = range(len(x_values))
-            bars = ax.bar(x_pos, y_values, color=colors_list[:len(x_values)])
+            # Limit colors by default; only use multiple distinct colors if palette suggests it
+            palette_hint = str(constraints.get('colorPalette', '')).lower()
+            if 'distinct' in palette_hint or 'vibrant' in palette_hint:
+                bar_colors = colors_list[:len(x_labels)]
+            else:
+                bar_colors = colors_list[0] if len(colors_list) > 0 else '#3B82F6'
+            bars = ax.bar(x_pos, y_values, color=bar_colors)
             ax.set_xticks(x_pos)
             ax.set_xticklabels(x_labels, rotation=45, ha='right')
             ax.set_xlabel(x_col if x_col else 'Category', fontsize=12, fontweight='bold')
             ax.set_ylabel(y_col, fontsize=12, fontweight='bold')
             ax.set_title('Bar Chart Visualization', fontsize=14, fontweight='bold', pad=20)
             ax.grid(True, alpha=0.3, axis='y')
+            # Add padding/margins
+            self._apply_axis_padding(ax, np.arange(len(y_values)), y_values, chart_type)
             
         elif chart_type == 'Line Chart':
             if x_col is None:
@@ -260,6 +274,8 @@ class ChartGenerator:
             ax.set_ylabel(y_col, fontsize=12, fontweight='bold')
             ax.set_title('Line Chart - Trend Visualization', fontsize=14, fontweight='bold', pad=20)
             ax.grid(True, alpha=0.3)
+            # Add padding/margins
+            self._apply_axis_padding(ax, x_values, y_values, chart_type)
             
         elif chart_type == 'Pie Chart':
             if x_col is None:
@@ -267,8 +283,10 @@ class ChartGenerator:
             else:
                 labels = [str(v) for v in x_values]
             
+            # Limit colors to number of segments
+            segment_colors = colors_list[:len(labels)] if len(colors_list) > 0 else None
             ax.pie(y_values, labels=labels, autopct='%1.1f%%',
-                  colors=colors_list[:len(y_values)], startangle=90)
+                  colors=segment_colors, startangle=90)
             ax.set_title('Pie Chart - Distribution', fontsize=14, fontweight='bold', pad=20)
             
         elif chart_type == 'Scatter Plot':
@@ -292,6 +310,8 @@ class ChartGenerator:
             ax.set_ylabel(y_col, fontsize=12, fontweight='bold')
             ax.set_title('Scatter Plot - Relationship Analysis', fontsize=14, fontweight='bold', pad=20)
             ax.grid(True, alpha=0.3)
+            # Add padding/margins
+            self._apply_axis_padding(ax, x_values, y_values, chart_type)
             
         elif chart_type == 'Area Chart':
             if x_col is None:
@@ -313,6 +333,8 @@ class ChartGenerator:
             ax.set_ylabel(y_col, fontsize=12, fontweight='bold')
             ax.set_title('Area Chart - Cumulative Visualization', fontsize=14, fontweight='bold', pad=20)
             ax.grid(True, alpha=0.3)
+            # Add padding/margins
+            self._apply_axis_padding(ax, x_values, y_values, chart_type)
             
         elif chart_type == 'Histogram':
             # Ensure numeric
@@ -325,6 +347,8 @@ class ChartGenerator:
             ax.set_ylabel('Frequency', fontsize=12, fontweight='bold')
             ax.set_title('Histogram - Distribution', fontsize=14, fontweight='bold', pad=20)
             ax.grid(True, alpha=0.3, axis='y')
+            # Add padding/margins
+            self._apply_axis_padding(ax, None, y_values, chart_type)
         
         plt.tight_layout()
         image_path = os.path.join(output_dir, 'chart.png')
@@ -332,6 +356,64 @@ class ChartGenerator:
         plt.close()
         
         return image_path
+
+    def _apply_axis_padding(self, ax, x_values, y_values, chart_type):
+        """Apply dynamic padding and margin to avoid label/value overlap when data is dense."""
+        try:
+            # General margins
+            ax.margins(x=0.05, y=0.10)
+
+            # Dynamic ticks and rotation for dense x
+            if x_values is not None:
+                try:
+                    n = len(x_values)
+                    if n > 12:
+                        ax.locator_params(axis='x', nbins=10)
+                        plt.setp(ax.get_xticklabels(), rotation=45, ha='right')
+                        plt.subplots_adjust(bottom=0.2)
+                except Exception:
+                    pass
+
+            # Y padding
+            if y_values is not None and len(y_values) > 0:
+                try:
+                    y_arr = np.array(y_values, dtype=float)
+                    y_min = np.nanmin(y_arr)
+                    y_max = np.nanmax(y_arr)
+                    if np.isfinite(y_min) and np.isfinite(y_max):
+                        span = y_max - y_min
+                        if span == 0:
+                            span = max(abs(y_max), 1.0)
+                        pad = span * 0.08
+                        ax.set_ylim(y_min - pad, y_max + pad)
+                except Exception:
+                    pass
+
+            # X padding for numeric x
+            if x_values is not None:
+                try:
+                    x_arr = np.array(x_values, dtype=float)
+                    if np.isfinite(x_arr).all():
+                        x_min = np.nanmin(x_arr)
+                        x_max = np.nanmax(x_arr)
+                        span = x_max - x_min
+                        if span == 0:
+                            span = max(abs(x_max), 1.0)
+                        pad = span * 0.05
+                        ax.set_xlim(x_min - pad, x_max + pad)
+                except Exception:
+                    pass
+
+            # For bar charts, ensure a bit of headroom on top
+            if chart_type == 'Bar Chart' and y_values is not None and len(y_values) > 0:
+                try:
+                    top = np.nanmax(np.array(y_values, dtype=float))
+                    ax.set_ylim(top=top * 1.12 if np.isfinite(top) else None)
+                except Exception:
+                    pass
+        except Exception:
+            # Non-fatal; keep defaults
+            pass
     
     def _generate_pdf(self, chart_image_path, goal, chart_type, constraints, output_dir):
         """Generate PDF with chart"""

@@ -16,3 +16,41 @@ code {
     monospace;
 }
 
+/* Material Symbols setup */
+.material-symbols-rounded {
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
+  font-family: 'Material Symbols Rounded';
+  display: inline-flex;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+/* Light/Dark background scaffolding */
+:root {
+  color-scheme: light dark;
+}
+
+.app-surface {
+  @apply bg-white dark:bg-surface-800 text-gray-800 dark:text-gray-100;
+}
+
+.app-card {
+  @apply bg-white dark:bg-surface-800 rounded-lg2 shadow-elevation2 border border-gray-100/60 dark:border-gray-800/60;
+}
+
+.app-button {
+  @apply inline-flex items-center justify-center rounded-md2 px-4 py-2 font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2;
+}
+
+.app-button-primary {
+  @apply app-button bg-primary-600 hover:bg-primary-700 text-white focus:ring-primary-500 dark:focus:ring-primary-400;
+}
+
+.app-input {
+  @apply w-full px-4 py-3 rounded-md2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-surface-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent;
+}
+
