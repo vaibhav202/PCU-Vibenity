@@ -5,17 +5,9 @@ services:
     plan: free
     autoDeploy: true
     region: oregon
-    runtime: python3
     buildCommand: pip install -r requirements.txt
     startCommand: python app.py
     healthCheckPath: /health
-    envVars:
-      - key: PORT
-        # Render sets PORT automatically; app reads it. Keep value blank to use Render's provided port.
-        fromService:
-          name: vibenity-python
-          type: web
-          property: port
     baseDirectory: backend/python
 
   - type: web
@@ -24,7 +16,6 @@ services:
     plan: free
     autoDeploy: true
     region: oregon
-    nodeVersion: 18
     buildCommand: npm ci
     startCommand: node server.js
     healthCheckPath: /health
@@ -37,7 +28,7 @@ services:
       # PORT is provided by Render automatically for web services
     baseDirectory: backend/node
 
-  - type: static_site
+  - type: static
     name: vibenity-frontend
     plan: free
     autoDeploy: true
