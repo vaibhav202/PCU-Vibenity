@@ -1,0 +1,13 @@
+# Development and build dependencies
+# Install these first if you encounter build issues
+
+# Build tools
+setuptools>=65.0.0
+wheel>=0.40.0
+pip>=23.0.0
+
+# Compiler dependencies (install via system package manager)
+# Fedora/RHEL: sudo dnf install gcc python3-devel
+# Debian/Ubuntu: sudo apt-get install build-essential python3-dev
+# macOS: xcode-select --install
+
